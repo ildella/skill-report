@@ -40,11 +40,17 @@ skill-report --mermaid        # write skill-report.mmd
 
 By default the set is **every installed skill**. No manifest is required.
 
-If `~/.agents/known-skills.json` exists, the set is exactly its `skills`
-names; a name in that file with no installed skill is fatal. `--all` forces
-every installed skill even when a manifest exists, and a positional list
-overrides the set for one run. `--set <path>` points at another manifest.
-`--init-set` writes the manifest from the full inventory and exits.
+A manifest is looked up in this order, and the first one that exists wins:
+
+1. `<project>/.skill-report.json` — project-local, the per-project curation;
+2. `~/.agents/known-skills.json` — global fallback.
+
+Both use the same shape, `{ "skills": ["name", ...] }`, and the set is exactly
+those names; a name with no installed skill is fatal. `skill-report --init-set`
+writes the project-local manifest from the full inventory and exits. `--set
+<path>` points at another manifest and wins over the project-local one. `--all`
+forces every installed skill, and a positional list overrides the set for one
+run.
 
 A manifest is only a filter: installed skills outside it are not reported.
 

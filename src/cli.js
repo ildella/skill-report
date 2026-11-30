@@ -8,8 +8,8 @@ import {fileURLToPath} from 'node:url'
 import {Command} from 'commander'
 
 import {
-  SEVERITY, buildGraph, initSet, readSet, renderFindings, renderJson,
-  renderMermaid, renderText, resolveSetPath, scanSkills,
+  SEVERITY, buildGraph, initSet, projectSetPath, readSet, renderFindings,
+  renderJson, renderMermaid, renderText, resolveSetPath, scanSkills,
 } from './domain/index.js'
 import {writeTextFile} from './libs/write-text.js'
 import {
@@ -61,9 +61,9 @@ const pngNote = async (target, options) => {
   }
 }
 
-const writeSet = ({projectDir, homeDir, setPath}) => {
+const writeSet = ({projectDir, homeDir, writePath}) => {
   const names = scanSkills({projectDir, homeDir}).map(skill => skill.name)
-  const written = initSet(names, setPath)
+  const written = initSet(names, writePath)
   const noun = written.names.length === 1 ? 'skill' : 'skills'
   process.stdout.write(
     `skill set written: ${written.path}\n` +
@@ -75,10 +75,12 @@ const writeSet = ({projectDir, homeDir, setPath}) => {
 const contextOf = options => {
   const projectDir = process.cwd()
   const homeDir = os.homedir()
-  const setPath = options.set === undefined
-    ? resolveSetPath(homeDir)
+  const explicitPath = options.set === undefined
+    ? undefined
     : path.resolve(projectDir, options.set)
-  return {projectDir, homeDir, setPath}
+  const setPath = explicitPath ?? resolveSetPath({projectDir, homeDir})
+  const writePath = explicitPath ?? projectSetPath(projectDir)
+  return {projectDir, homeDir, setPath, writePath}
 }
 
 const reportOf = ({projectDir, homeDir, names, options, setPath}) => {
@@ -92,7 +94,7 @@ const reportOf = ({projectDir, homeDir, names, options, setPath}) => {
 
 const outputOf = (report, {options, setPath, setStatus}) => {
   if (options.json === true)
-    return renderJson(report)
+    return renderJson({...report, setPath, setStatus})
   return options.findings === true
     ? renderFindings(report)
     : renderText(report, {
@@ -128,8 +130,15 @@ const runReport = async (names, options) => {
 export const configure = program => program
   .argument('[skills...]', 'override the selected set with these skill names')
   .option('--all', 'use every installed skill as the set')
-  .option('--set <path>', 'manifest path override')
-  .option('--init-set', 'write the manifest from the full inventory, then exit')
+  .option(
+    '--set <path>',
+    'manifest path override, wins over the project-local .skill-report.json',
+  )
+  .option(
+    '--init-set',
+    'write the project-local .skill-report.json from the full inventory ' +
+    '(--set overrides the target), then exit',
+  )
   .option('--json', 'machine-readable JSON output')
   .option('--findings', 'print only the findings section and its summary')
   .option('--verbose', 'show the full inventory and per-file detail')

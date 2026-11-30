@@ -1,4 +1,6 @@
-export {initSet, readSet, resolveSetPath} from './set.js'
+export {
+  PROJECT_SET_NAME, initSet, projectSetPath, readSet, resolveSetPath,
+} from './set.js'
 export {discoverRoots} from './roots.js'
 export {findSkill, scanSkills} from './scan.js'
 export {

@@ -7,7 +7,7 @@ import {join} from 'node:path'
 import {afterAll, expect, test} from 'vitest'
 
 import {
-  discoverRoots, findSkill, initSet, readSet, scanSkills,
+  discoverRoots, findSkill, initSet, readSet, resolveSetPath, scanSkills,
 } from '../src/domain/index.js'
 
 const work = mkdtempSync(join(tmpdir(), 'lace-skill-report-'))
@@ -43,6 +43,17 @@ test('readSet distinguishes a missing manifest from an empty set', () => {
 
   writeFileSync(setPath, '{"skills": []}\n')
   expect(readSet(setPath)).toEqual({status: 'ok', names: []})
+})
+
+test('resolveSetPath prefers the project-local manifest and falls back', () => {
+  const {projectDir, homeDir} = fixture()
+  const globalPath = join(homeDir, '.agents', 'known-skills.json')
+  const localPath = join(projectDir, '.skill-report.json')
+
+  expect(resolveSetPath({projectDir, homeDir})).toBe(globalPath)
+
+  writeFileSync(localPath, '{"skills": []}\n')
+  expect(resolveSetPath({projectDir, homeDir})).toBe(localPath)
 })
 
 test('readSet fails fast on a manifest with no skills array', () => {

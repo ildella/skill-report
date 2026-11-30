@@ -2,8 +2,23 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-export const resolveSetPath = (home = os.homedir()) =>
-  path.join(home, '.agents', 'known-skills.json')
+export const PROJECT_SET_NAME = '.skill-report.json'
+
+export const projectSetPath = projectDir =>
+  path.join(projectDir, PROJECT_SET_NAME)
+
+const globalSetPath = homeDir =>
+  path.join(homeDir, '.agents', 'known-skills.json')
+
+export const resolveSetPath = (input = {}) => {
+  if (typeof input === 'string')
+    return globalSetPath(input)
+  const {projectDir, homeDir = os.homedir()} = input
+  if (projectDir === undefined)
+    return globalSetPath(homeDir)
+  const local = projectSetPath(projectDir)
+  return fs.existsSync(local) ? local : globalSetPath(homeDir)
+}
 
 const parseJson = (raw, setPath) => {
   try {

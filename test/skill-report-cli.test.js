@@ -1,5 +1,5 @@
 import {
-  mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
+  existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs'
 import {tmpdir} from 'node:os'
 import {dirname, join} from 'node:path'
@@ -7,7 +7,7 @@ import {dirname, join} from 'node:path'
 import {afterAll, expect, test} from 'vitest'
 
 import {run as skillReportRun} from '../src/cli.js'
-import {readSet, resolveSetPath} from '../src/domain/index.js'
+import {readSet} from '../src/domain/index.js'
 import {runInProcess} from './helpers.js'
 
 const work = mkdtempSync(join(tmpdir(), 'lace-skill-report-cli-'))
@@ -32,6 +32,12 @@ const writeSet = (homeDir, names) =>
     join(homeDir, '.agents', 'known-skills.json'),
     `${JSON.stringify({skills: names})}\n`,
   )
+
+const localSetPath = projectDir =>
+  join(projectDir, '.skill-report.json')
+
+const writeLocalSet = (projectDir, names) =>
+  writeText(localSetPath(projectDir), `${JSON.stringify({skills: names})}\n`)
 
 const fixture = () => {
   const dir = mkdtempSync(join(work, 'case-'))
@@ -111,21 +117,38 @@ test('a manifest name that is not installed is fatal', async () => {
   expect(stdout).toContain('ghost')
 })
 
-test('--init-set writes a sorted manifest and exits 0', async () => {
+test('--init-set writes the project-local manifest by default', async () => {
   const context = fixture()
   writeSkill(context.homeDir, 'worktree', 'Worktree.\n')
   writeSkill(context.homeDir, 'coder', 'Coder.\n')
 
   const {code, stdout} = await run(['--init-set'], context)
-  const setPath = resolveSetPath(context.homeDir)
+  const setPath = localSetPath(context.projectDir)
 
   expect(code).toBe(0)
   expect(stdout).toContain(setPath)
   expect(stdout).toContain('2 skills')
+  expect(readFileSync(setPath, 'utf8'))
+    .toBe('{\n  "skills": [\n    "coder",\n    "worktree"\n  ]\n}\n')
   expect(readSet(setPath)).toEqual({
     status: 'ok',
     names: ['coder', 'worktree'],
   })
+})
+
+test('--init-set --set writes the explicit target', async () => {
+  const context = fixture()
+  writeSkill(context.homeDir, 'coder', 'Coder.\n')
+  const target = join(context.projectDir, 'custom-set.json')
+
+  const {code, stdout} = await run(
+    ['--init-set', '--set', 'custom-set.json'], context,
+  )
+
+  expect(code).toBe(0)
+  expect(stdout).toContain(target)
+  expect(readSet(target)).toEqual({status: 'ok', names: ['coder']})
+  expect(existsSync(localSetPath(context.projectDir))).toBe(false)
 })
 
 test('--json prints the graph and findings', async () => {
@@ -192,4 +215,97 @@ test('a positional list replaces the default set', async () => {
   expect(code).toBe(0)
   expect(stdout).toContain('command-line selection')
   expect(stdout).toContain('1 skill in set')
+})
+
+test('a project-local manifest takes precedence over the global one', async () => {
+  const context = cleanFixture()
+  writeSkill(context.homeDir, 'other', 'Read `.agents/architecture.md`.\n')
+  writeLocalSet(context.projectDir, ['other'])
+
+  const {code, stdout} = await run(['--json'], context)
+  const parsed = JSON.parse(stdout)
+
+  expect(code).toBe(0)
+  expect(parsed.setNames).toEqual(['other'])
+  expect(parsed.setPath).toBe(localSetPath(context.projectDir))
+  expect(parsed.setStatus).toBe('manifest')
+})
+
+test('without a project-local manifest the global one is used', async () => {
+  const context = cleanFixture()
+
+  const {stdout} = await run(['--json'], context)
+  const parsed = JSON.parse(stdout)
+
+  expect(parsed.setNames).toEqual(['coder'])
+  expect(parsed.setPath)
+    .toBe(join(context.homeDir, '.agents', 'known-skills.json'))
+})
+
+test('with neither manifest every installed skill is the set', async () => {
+  const context = fixture()
+  writeSkill(context.homeDir, 'coder', 'Coder.\n')
+  writeSkill(context.homeDir, 'other', 'Other.\n')
+
+  const {stdout} = await run(['--json'], context)
+  const parsed = JSON.parse(stdout)
+
+  expect(parsed.setStatus).toBe('all')
+  expect(parsed.setNames.toSorted()).toEqual(['coder', 'other'])
+})
+
+test('--set wins over the project-local manifest', async () => {
+  const context = cleanFixture()
+  writeSkill(context.homeDir, 'other', 'Read `.agents/architecture.md`.\n')
+  writeLocalSet(context.projectDir, ['coder'])
+  writeText(
+    join(context.projectDir, 'custom.json'),
+    `${JSON.stringify({skills: ['other']})}\n`,
+  )
+
+  const {stdout} = await run(['--set', 'custom.json', '--json'], context)
+  const parsed = JSON.parse(stdout)
+
+  expect(parsed.setNames).toEqual(['other'])
+  expect(parsed.setPath).toBe(join(context.projectDir, 'custom.json'))
+})
+
+test('positional and --all win over the project-local manifest', async () => {
+  const context = cleanFixture()
+  writeSkill(context.homeDir, 'other', 'Read `.agents/architecture.md`.\n')
+  writeLocalSet(context.projectDir, ['coder'])
+
+  const positional = JSON.parse(
+    (await run(['other', '--json'], context)).stdout,
+  )
+  const all = JSON.parse((await run(['--all', '--json'], context)).stdout)
+
+  expect(positional.setStatus).toBe('override')
+  expect(positional.setNames).toEqual(['other'])
+  expect(all.setStatus).toBe('all')
+  expect(all.setNames.toSorted()).toEqual(['coder', 'other'])
+})
+
+test('an invalid project-local manifest is fatal like the global one', async () => {
+  const context = cleanFixture()
+  const local = localSetPath(context.projectDir)
+  writeText(local, '{not json')
+
+  const {code, stderr} = await run([], context)
+
+  expect(code).toBe(1)
+  expect(stderr).toContain(`Invalid skill set at ${local}`)
+})
+
+test('a project-local manifest with non-array skills is fatal', async () => {
+  const context = cleanFixture()
+  const local = localSetPath(context.projectDir)
+  writeText(local, '{"skills": "coder"}\n')
+
+  const {code, stderr} = await run([], context)
+
+  expect(code).toBe(1)
+  expect(stderr).toContain(
+    `Invalid skill set at ${local}: "skills" must be an array`,
+  )
 })

@@ -22,8 +22,12 @@ finding is present, so it can gate a session or a CI step.
 
 By default the set is every installed skill. No manifest is required.
 
-If a manifest exists, by default `~/.agents/known-skills.json`, the set is
-exactly its names, deduplicated:
+A manifest is looked up in this order and the first existing file wins:
+
+1. `<project>/.skill-report.json` — project-local, committed with the project;
+2. `~/.agents/known-skills.json` — global fallback for projects without one.
+
+Both use the same shape, and the set is exactly its names, deduplicated:
 
 ```json
 {
@@ -38,17 +42,19 @@ A manifest name with no installed skill is fatal (`set-skill-missing`).
 Installed skills outside the manifest are simply not selected: there is no
 "out of set" finding and no count drift to chase.
 
-`--init-set` writes the manifest from the full installed inventory, sorted by
-name. `--set <path>` points the command at another manifest. `--all` forces
-every installed skill even when a manifest exists. A positional list overrides
-the set for one run.
+`--init-set` writes the project-local manifest from the full installed
+inventory, sorted by name, creating the directory if needed. `--set <path>`
+points the command at another manifest and wins over the project-local one.
+`--all` forces every installed skill even when a manifest exists. A positional
+list overrides the set for one run.
 
 ## Output
 
 Default output is compact and errors-first:
 
 - one header line with the project name, the set size and the set source
-  (`all installed skills`, `manifest <path>` or `command-line selection`);
+  (`all installed skills`, `manifest <path>` — the active project-local or
+  global file — or `command-line selection`);
 - `findings`, grouped `fatal` → `warning` → `info`, each with code and message;
   a single green line when there are none;
 - `project skills`, one line per `.agents/*.md` with green `✓` (reached, with
@@ -124,9 +130,11 @@ Exit codes:
 
 - `[skills...]` — override the set with these names.
 - `--all` — use every installed skill as the set.
-- `--set <path>` — manifest path override.
-- `--init-set` — write the manifest from the full inventory, print its path and
-  count, and exit `0` without reporting.
+- `--set <path>` — manifest path override (wins over the project-local
+  manifest).
+- `--init-set` — write the project-local `.skill-report.json` from the full
+  inventory, print its path and count, and exit `0` without reporting; `--set`
+  overrides the target.
 - `--json` — print the whole graph and findings as JSON.
 - `--findings` — print only the findings section and its summary, without the
   inventory or the per-project-skill sections. `--json` still prints the full
