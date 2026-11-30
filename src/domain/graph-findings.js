@@ -1,3 +1,6 @@
+import fs from 'node:fs'
+
+import {headingSlugs} from './anchors.js'
 import {REF_KIND} from './refs.js'
 import {
   FINDING_CODE,
@@ -106,8 +109,60 @@ const missingTargetFindings = (edges, nodeById) =>
     })
     .toArray()
 
-const frontmatterFindings = installed =>
-  installed
+const MARKDOWN_TARGET = /\.(?:md|markdown)$/iu
+const MAX_SLUGS = 8
+
+const isMarkdownTarget = target => MARKDOWN_TARGET.test(target)
+
+const anchorSource = (nodeById, id) => {
+  const node = nodeById.get(id)
+  if (node === undefined)
+    return id
+  return node.kind === NODE_KIND.SKILL ? `skill "${node.target}"` : node.target
+}
+
+const slugList = slugs => {
+  if (slugs.length === 0)
+    return 'no headings'
+  const shown = slugs.slice(0, MAX_SLUGS)
+  const extra = slugs.length - shown.length
+  return extra === 0 ? shown.join(', ') : `${shown.join(', ')} (+${extra} more)`
+}
+
+const anchorFindings = (edges, nodeById) => {
+  const cache = new Map()
+  const slugsOf = node => {
+    if (!cache.has(node.target))
+      cache.set(node.target, headingSlugs(fs.readFileSync(node.path, 'utf8')))
+    return cache.get(node.target)
+  }
+  const seen = new Set()
+  return edges.flatMap(edge => {
+    if (edge.kind === REF_KIND.SKILL)
+      return []
+    const node = nodeById.get(edge.to)
+    if (node?.exists !== true || !isMarkdownTarget(node.target))
+      return []
+    return edge.fragments.flatMap(fragment => {
+      const key = `${edge.from}|${edge.to}|${fragment}`
+      const slugs = slugsOf(node)
+      if (seen.has(key) || slugs.includes(fragment))
+        return []
+      seen.add(key)
+      return [finding(
+        severityFor(edge),
+        FINDING_CODE.BROKEN_ANCHOR,
+        `${node.target}#${fragment}`,
+        `${anchorSource(nodeById, edge.from)} links to ` +
+        `${node.target}#${fragment}, but that heading is missing ` +
+        `(available: ${slugList(slugs)})`,
+      )]
+    })
+  })
+}
+
+const frontmatterFindings = parsedSkills =>
+  parsedSkills
     .filter(skill => skill.frontmatterError !== undefined)
     .map(skill => {
       const summary = skill.frontmatterError.split('\n', 1)[0]
@@ -126,7 +181,7 @@ const compareFindings = (left, right) =>
   )
 
 export const buildFindings = ({
-  installed, setNames, docs, nodes, edges, reached,
+  installed, parsedSkills, setNames, docs, nodes, edges, reached,
 }) => {
   const nodeById = new Map(nodes.map(node => [node.id, node]))
   return [
@@ -134,6 +189,7 @@ export const buildFindings = ({
     ...unreachableFileFindings({nodes, edges, reached}),
     ...missingSetSkillFindings(setNames, installed),
     ...missingTargetFindings(edges, nodeById),
-    ...frontmatterFindings(installed),
+    ...anchorFindings(edges, nodeById),
+    ...frontmatterFindings(parsedSkills),
   ].toSorted(compareFindings)
 }

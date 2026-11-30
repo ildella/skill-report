@@ -19,6 +19,12 @@ const expandSkills = (skills, outgoing, allowed) => {
   return next.size === skills.size ? next : expandSkills(next, outgoing, allowed)
 }
 
+const skillClosureOf = (skillIds, outgoing, allowed) =>
+  expandSkills(new Set(skillIds), outgoing, allowed)
+
+export const skillClosure = (skillIds, edges) =>
+  skillClosureOf(skillIds, adjacency(edges), () => true)
+
 const directFiles = (skills, outgoing, allowed) =>
   [...skills].flatMap(id =>
     (outgoing.get(id) ?? [])
@@ -26,8 +32,8 @@ const directFiles = (skills, outgoing, allowed) =>
       .map(edge => edge.to))
 
 const reachOfEntry = (entry, outgoing) => {
-  const allSkills = expandSkills(new Set([entry.id]), outgoing, () => true)
-  const explicitSkills = expandSkills(new Set([entry.id]), outgoing, isExplicit)
+  const allSkills = skillClosureOf([entry.id], outgoing, () => true)
+  const explicitSkills = skillClosureOf([entry.id], outgoing, isExplicit)
   const allFiles = directFiles(allSkills, outgoing, () => true)
   const explicitFiles = directFiles(explicitSkills, outgoing, isExplicit)
   return {

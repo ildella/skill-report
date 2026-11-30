@@ -16,7 +16,7 @@ import {
 const AGENTS_PREFIX = '.agents/'
 const SKILLS_PREFIX = 'skills/'
 
-const AGENTS_PATH = /\.agents\/([A-Za-z0-9][\w./-]*)/g
+const AGENTS_PATH = /\.agents\/([A-Za-z0-9][\w./-]*)(?:#([\w.-]+))?/g
 const AGENTS_DIRECTORY = /\.agents\/(?![A-Za-z0-9])/g
 const LEGACY_SENTENCE = /\b(?:legacy|deprecated)\b|\bolder\s+setups?\b/i
 const MARKDOWN_LINK = /\]\(/g
@@ -27,15 +27,23 @@ const TARGET_SEPARATOR = /\s+/
 const isDocumentPath = relative =>
   !relative.startsWith(SKILLS_PREFIX) && FILE_TARGET.test(relative)
 
+const splitFragment = raw => {
+  const [target, ...rest] = raw.split('#')
+  const fragment = rest.join('#')
+  return {target, fragment: fragment === '' ? undefined : fragment}
+}
+
 export const explicitDocRefs = text =>
   text.matchAll(AGENTS_PATH).reduce((refs, match) => {
     const token = trimPunctuation(match[0])
-    const relative = token.slice(AGENTS_PREFIX.length)
+    const {target, fragment} = splitFragment(token)
+    const relative = target.slice(AGENTS_PREFIX.length)
     if (!isDocumentPath(relative))
       return refs
     return [...refs,
       makeDocRef({
-        target: token,
+        target,
+        fragment,
         confidence: REF_CONFIDENCE.EXPLICIT,
         evidence: token,
         conditional: isConditional(text, match.index),
@@ -78,12 +86,14 @@ export const heuristicDocRefs = text =>
   })
 
 const cleanLinkTarget = raw => {
-  const target = raw.replaceAll(/^<|>$/g, '').trim().split('#', 1)[0]
+  const {target, fragment} = splitFragment(
+    raw.replaceAll(/^<|>$/g, '').trim(),
+  )
   const rejected = target === '' ||
     target.startsWith('/') ||
     URL_SCHEME.test(target) ||
     !FILE_TARGET.test(target)
-  return rejected ? null : target
+  return rejected ? null : {target, fragment}
 }
 
 const linkAt = (text, closeIndex) => {
@@ -105,14 +115,15 @@ export const markdownLinkRefs = text =>
     const link = linkAt(text, match.index)
     if (link === null)
       return refs
-    const target = cleanLinkTarget(
+    const cleaned = cleanLinkTarget(
       link.raw.trim().split(TARGET_SEPARATOR, 1)[0],
     )
-    if (target === null)
+    if (cleaned === null)
       return refs
     return [...refs,
       makeFileRef({
-        target,
+        target: cleaned.target,
+        fragment: cleaned.fragment,
         base: REF_BASE.DOCUMENT,
         confidence: REF_CONFIDENCE.EXPLICIT,
         evidence: link.evidence,
@@ -133,12 +144,13 @@ const isPlainPath = target =>
 
 export const backtickedPathRefs = text =>
   text.matchAll(BACKTICKED).reduce((refs, match) => {
-    const target = trimPunctuation(match[1])
+    const {target, fragment} = splitFragment(trimPunctuation(match[1]))
     if (!isProjectPath(target) || !isPlainPath(target))
       return refs
     return [...refs,
       makeFileRef({
         target,
+        fragment,
         base: REF_BASE.PROJECT,
         confidence: REF_CONFIDENCE.EXPLICIT,
         evidence: match[0],

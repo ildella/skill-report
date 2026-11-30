@@ -23,13 +23,18 @@ every project skill?
 - Warning `missing-doc-target`: a reference points at a project file that does
   not exist. It drops to info when the sentence marks the reference as
   conditional.
+- Warning `broken-anchor`: a markdown reference carries a `#fragment` that
+  matches no heading slug in the target. It drops to info when the sentence
+  marks the reference as conditional. Fragments on non-markdown targets are
+  not checked.
 - Warning `frontmatter-error`: a skill's frontmatter does not parse.
 
 ## What we deliberately ignore
 
 - Nesting beyond one hop. Doc→doc edges are visible in the graph but never
   confer reach — this is the anti-cycle decision, not a bug.
-- `#anchor` fragments: they are not validated today.
+- Anchors beyond GitHub-style ATX heading slugs: Setext headings and a full
+  GitHub slug port are not covered.
 - Multi-file skills: only `SKILL.md` is parsed.
 - Heuristic references are marked in the output and may false-positive; prose
   guarded as legacy or deprecated is skipped.

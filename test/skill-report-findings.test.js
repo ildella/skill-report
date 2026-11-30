@@ -121,13 +121,19 @@ test('frontmatter errors warn', () => {
   ].join('\n'))
   writeSkill(root, 'coder', 'Coder.\n')
 
-  const graph = buildGraph({projectDir, homeDir, setNames: ['coder']})
+  const graph = buildGraph({
+    projectDir, homeDir, setNames: ['coder', 'broken'],
+  })
 
   expect(findingsByCode(graph, FINDING_CODE.FRONTMATTER_ERROR)
     .map(({severity, subject}) => ({severity, subject}))).toEqual([{
     severity: SEVERITY.WARNING,
     subject: 'broken',
   }])
+
+  const unparsed = buildGraph({projectDir, homeDir, setNames: ['coder']})
+
+  expect(findingsByCode(unparsed, FINDING_CODE.FRONTMATTER_ERROR)).toEqual([])
 })
 
 test('files referenced only by an orphan doc are one info finding', () => {

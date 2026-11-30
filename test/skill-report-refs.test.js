@@ -146,6 +146,24 @@ test('a heuristic doc name keeps the name when it carries a qualifier', () => {
   ])
 })
 
+test('refs keep the fragment beside the target path', () => {
+  const text = [
+    'See [Setup](../docs/guide.md#setup).',
+    'Read `.agents/rules.md#rules` and `docs/x.md#part`.',
+  ].join('\n')
+
+  expect(extractDocRefs(text, []).map(({target, fragment}) => ({
+    target, fragment,
+  }))).toEqual([
+    {target: '.agents/rules.md', fragment: 'rules'},
+    {target: '../docs/guide.md', fragment: 'setup'},
+    {target: 'docs/x.md', fragment: 'part'},
+  ])
+  expect(extractSkillRefs(text, []).map(({target, fragment}) => ({
+    target, fragment,
+  }))).toEqual([{target: '.agents/rules.md', fragment: 'rules'}])
+})
+
 test('extractDocRefs reads markdown links and backticked repo paths', () => {
   const text = [
     'Check the [Architecture](../docs/coding/architecture.md).',

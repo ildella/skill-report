@@ -101,7 +101,7 @@ const compareNodes = (left, right) => {
 }
 
 export const buildNodes = ({
-  projectDir, installed, setNames, docs, edges,
+  projectDir, skills, setNames, docs, edges,
 }) => {
   const docNodes = docs.map(docNode)
   const documented = new Set(docNodes.map(node => node.id))
@@ -111,7 +111,7 @@ export const buildNodes = ({
     .filter(id => !documented.has(id))
     .map(id => referencedNode(projectDir, id))
   return [
-    ...installed.map(skill => skillNode(skill, setNames)),
+    ...skills.map(skill => skillNode(skill, setNames)),
     ...docNodes,
     ...referenced,
   ].toSorted(compareNodes)

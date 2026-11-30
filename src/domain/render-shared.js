@@ -40,7 +40,7 @@ export const orphanBadge = count =>
   count === 0 ? green('OK') : red(`✗ ${count} orphan`)
 
 export const headerLines = (graph, {setPath, setStatus}) => {
-  const installed = graph.nodes
+  const installed = graph.inventoryCount ?? graph.nodes
     .filter(node => node.kind === NODE_KIND.SKILL).length
   return [
     `${bold('skill report')}  ${graph.projectDir}`,

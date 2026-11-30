@@ -39,6 +39,17 @@ overrides the set for one run. `--set <path>` points at another manifest.
 
 A manifest is only a filter: installed skills outside it are not reported.
 
+## Anchor validation
+
+A link like `docs/guide.md#setup` is checked against the headings in the target:
+when a heading is renamed or deleted, the reader lands nowhere. skill-report
+resolves GitHub-style slugs on every run and reports `broken-anchor` with the
+source file, the target, the missing fragment and the available slugs. Fix it
+by correcting the fragment or restoring the heading. Only ATX headings and
+GitHub-style slugs are supported (no Setext).
+
+See [docs/design.md#anchor-validation](docs/design.md#anchor-validation).
+
 ## More
 
 - `skill-report --help` for every flag.

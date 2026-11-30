@@ -14,6 +14,7 @@ export const FINDING_CODE = Object.freeze({
   UNREACHABLE_FILE: 'unreachable-file',
   SET_SKILL_MISSING: 'set-skill-missing',
   MISSING_DOC_TARGET: 'missing-doc-target',
+  BROKEN_ANCHOR: 'broken-anchor',
   FRONTMATTER_ERROR: 'frontmatter-error',
 })
 
@@ -32,6 +33,7 @@ export const compareStrings = (left, right) => {
 }
 
 export const skillNodeId = name => `skill:${name}`
+export const skillNameOf = id => id.slice('skill:'.length)
 export const fileNodeId = target => `file:${target}`
 export const fileTargetOf = id => id.slice('file:'.length)
 

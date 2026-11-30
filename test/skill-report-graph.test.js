@@ -47,15 +47,50 @@ test('a doc→skill mention does not reach the skill node', () => {
   writeSkill(join(homeDir, '.agents', 'skills'), 'entry', 'Entry.\n')
   writeDoc(projectDir, 'notes.md', 'The method lives in the `entry` skill.\n')
 
-  const graph = buildGraph({projectDir, homeDir, setNames: []})
+  const graph = buildGraph({projectDir, homeDir, setNames: ['entry']})
 
   expect(graph.edges).toContainEqual(expect.objectContaining({
     from: 'file:.agents/notes.md',
     to: 'skill:entry',
     kind: 'skill',
   }))
-  expect(graph.reached).not.toContain('skill:entry')
+  expect(graph.reached).toContain('skill:entry')
   expect(graph.reached).not.toContain('file:.agents/notes.md')
+  expect(findingsByCode(graph, FINDING_CODE.ORPHAN_DOC)
+    .map(finding => finding.subject)).toEqual(['.agents/notes.md'])
+})
+
+test('a narrow set keeps unrelated skills and their docs out of the graph', () => {
+  const {projectDir, homeDir} = fixture()
+  const root = join(homeDir, '.agents', 'skills')
+  writeSkill(root, 'entry', 'Use the `deep` skill.\n')
+  writeSkill(root, 'deep', 'Read `.agents/deep-doc.md`.\n')
+  writeSkill(root, 'unrelated', 'Read `.agents/unrelated-doc.md`.\n')
+  writeDoc(projectDir, 'README.md', 'Project instructions.\n')
+  writeDoc(projectDir, 'deep-doc.md', 'Deep doc.\n')
+  writeDoc(projectDir, 'unrelated-doc.md', 'Unrelated doc.\n')
+
+  const graph = buildGraph({projectDir, homeDir, setNames: ['entry']})
+
+  expect(graph.nodes
+    .filter(node => node.kind === NODE_KIND.SKILL)
+    .map(node => node.name)).toEqual(['deep', 'entry'])
+  expect(graph.edges.filter(edge => edge.from === 'skill:unrelated')).toEqual([])
+  expect(graph.reached).toContain('file:.agents/deep-doc.md')
+  expect(graph.reached).not.toContain('file:.agents/unrelated-doc.md')
+  expect(findingsByCode(graph, FINDING_CODE.ORPHAN_DOC)
+    .map(finding => finding.subject)).toEqual(['.agents/unrelated-doc.md'])
+})
+
+test('an empty set parses no skill and draws no skill-to-skill edge', () => {
+  const {projectDir, homeDir} = fixture()
+  writeSkill(join(homeDir, '.agents', 'skills'), 'entry', 'Entry.\n')
+  writeDoc(projectDir, 'notes.md', 'The method lives in the `entry` skill.\n')
+
+  const graph = buildGraph({projectDir, homeDir, setNames: []})
+
+  expect(graph.nodes.map(node => node.id)).toEqual(['file:.agents/notes.md'])
+  expect(graph.edges).toEqual([])
 })
 
 test('reachability crosses an out-of-set skill and its docs', () => {

@@ -15,7 +15,7 @@ export const REF_BASE = Object.freeze({
 })
 
 export const makeDocRef = ({
-  target, confidence, evidence, conditional,
+  target, fragment, confidence, evidence, conditional,
 }) => ({
   target,
   kind: REF_KIND.DOC,
@@ -23,10 +23,11 @@ export const makeDocRef = ({
   confidence,
   evidence,
   conditional,
+  ...fragment !== undefined && {fragment},
 })
 
 export const makeFileRef = ({
-  target, base, confidence, evidence, conditional,
+  target, base, fragment, confidence, evidence, conditional,
 }) => ({
   target,
   kind: REF_KIND.FILE,
@@ -34,6 +35,7 @@ export const makeFileRef = ({
   confidence,
   evidence,
   conditional,
+  ...fragment !== undefined && {fragment},
 })
 
 export const makeSkillRef = ({target, confidence, evidence}) => ({
@@ -47,7 +49,8 @@ export const makeSkillRef = ({target, confidence, evidence}) => ({
 const sameRef = (left, right) =>
   left.kind === right.kind &&
   left.base === right.base &&
-  left.target === right.target
+  left.target === right.target &&
+  left.fragment === right.fragment
 
 export const preferRef = (kept, candidate) => {
   const [primary, secondary] = candidate.confidence === REF_CONFIDENCE.EXPLICIT

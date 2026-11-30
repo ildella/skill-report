@@ -71,6 +71,12 @@ form. This one-hop scope is deliberate: a project skill mentioned only by
 another project skill is an orphan. `.agents/README.md` is exempt from orphan
 findings and is inert: it is never an entry point.
 
+Only the set and the skills reached through skill-to-skill edges are parsed and
+drawn. An installed skill that no entry point reaches is not a node, and its
+refs are not read: the graph is always the selected chain, never the whole
+inventory. Every project `.agents/*.md` is still read, because orphan detection
+needs all of them.
+
 ## Findings and exit codes
 
 - `orphan-doc` — fatal: a project skill that no skill in the set reaches.
@@ -84,7 +90,30 @@ findings and is inert: it is never an entry point.
   visibility, not a problem.
 - `missing-doc-target` — warning: a reference points at a missing project
   file. It is `info` when the sentence marks the reference as conditional.
-- `frontmatter-error` — warning: a skill frontmatter that does not parse.
+- `broken-anchor` — warning: a markdown reference points at a heading that does
+  not exist in the target. It is `info` when the reference is conditional. One
+  finding per source, target and fragment.
+- `frontmatter-error` — warning: the frontmatter of a parsed skill (in the set
+  or reached through the chain) does not parse.
+
+## Anchor validation
+
+A reference may carry a `#fragment`, as in `docs/guide.md#setup`. When the
+target file exists and is markdown (`.md` or `.markdown`), the fragment is
+checked against the target's ATX headings (`#` through `######`). A fragment
+passes when it matches either a GitHub-style slug or an explicit `{#custom-id}`
+anchor.
+
+Slugs are computed by lowercasing the heading, replacing whitespace runs with
+`-`, and removing punctuation except hyphens and underscores. Repeated headings
+get the GitHub suffixes `-1`, `-2`, and so on, in document order. The
+`broken-anchor` message lists the available slugs, capped at the first eight
+plus a `+N more` count.
+
+Limits: only ATX headings are read (no Setext underlines), and the slug rules
+are this approximation of GitHub's, not a full port. Fragments on non-markdown
+targets and on missing files are not anchor-checked; a missing file is already
+reported by `missing-doc-target`.
 
 Exit codes:
 
@@ -112,7 +141,9 @@ Exit codes:
 
 ## Diagram
 
-The mermaid output is a `flowchart LR`. Skill nodes are rounded, file nodes are
-rectangles. Missing targets are dashed, orphan project skills are red,
-heuristic edges are dashed (`-.->`) and explicit edges are solid (`-->`). Nodes
-are grouped by scope and by kind, and the output is deterministic.
+The mermaid output is a `flowchart LR` of the selected chain only: set skills,
+skills reached through skill-to-skill edges, every project `.agents/*.md` and
+their referenced targets. Skill nodes are rounded, file nodes are rectangles.
+Missing targets are dashed, orphan project skills are red, heuristic edges are
+dashed (`-.->`) and explicit edges are solid (`-->`). Nodes are grouped by
+scope and by kind, and the output is deterministic.
