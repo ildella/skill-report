@@ -58,7 +58,7 @@ test('renderText prints compact findings and project skills by default', () => {
   const text = renderText(graphFixture(), {setPath: '/tmp/known-skills.json'})
 
   expect(text).toContain('findings')
-  expect(text).toContain('orphan-doc')
+  expect(text).toContain('orphan-project-doc')
   expect(text).toContain('.agents/orphan.md')
   expect(text).toContain('project skills')
   expect(text).toContain('✓ .agents/architecture.md')
@@ -108,7 +108,7 @@ test('renderFindings prints findings and summary without the inventory', () => {
   const text = renderFindings(graphFixture())
 
   expect(text).toContain('findings')
-  expect(text).toContain('orphan-doc')
+  expect(text).toContain('orphan-project-doc')
   expect(text).toContain('.agents/orphan.md')
   expect(text).toContain('2 findings: 1 fatal, 0 warning, 1 info')
   expect(text).not.toContain('skills in set')

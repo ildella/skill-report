@@ -7,7 +7,8 @@ import {join} from 'node:path'
 import {afterAll, expect, test} from 'vitest'
 
 import {
-  discoverRoots, findSkill, initSet, readSet, resolveSetPath, scanSkills,
+  FINDING_CODE, discoverRoots, findSkill, initSet, readSet, resolveSetPath,
+  scanSkills,
 } from '../src/domain/index.js'
 
 const work = mkdtempSync(join(tmpdir(), 'lace-skill-report-'))
@@ -34,6 +35,19 @@ const writeSkill = (root, name, {frontmatter = {}, body = ''} = {}) => {
   writeFileSync(join(target, 'SKILL.md'), text)
   return {path: join(target, 'SKILL.md'), text}
 }
+
+test('finding codes name project docs and first-hop scope explicitly', () => {
+  expect(FINDING_CODE.ORPHAN_PROJECT_DOC).toBe('orphan-project-doc')
+  expect(FINDING_CODE.BEYOND_FIRST_HOP).toBe('beyond-first-hop')
+  expect(Object.values(FINDING_CODE)).toEqual([
+    'orphan-project-doc',
+    'beyond-first-hop',
+    'set-skill-missing',
+    'missing-doc-target',
+    'broken-anchor',
+    'frontmatter-error',
+  ])
+})
 
 test('readSet distinguishes a missing manifest from an empty set', () => {
   const {projectDir} = fixture()

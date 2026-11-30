@@ -79,7 +79,7 @@ const findingsByCode = (graph, code) =>
   graph.findings.filter(finding => finding.code === code)
 
 const orphanBySubject = graph => new Map(
-  findingsByCode(graph, FINDING_CODE.ORPHAN_DOC)
+  findingsByCode(graph, FINDING_CODE.ORPHAN_PROJECT_DOC)
     .map(finding => [finding.subject, finding]),
 )
 
@@ -120,7 +120,7 @@ test('classification keeps the gate: both categories exit 1', async () => {
   const baseline = await run(['entry', '--json'], baselineFixture())
   const parsed = JSON.parse(curated.stdout)
   const findings = parsed.findings
-    .filter(finding => finding.code === FINDING_CODE.ORPHAN_DOC)
+    .filter(finding => finding.code === FINDING_CODE.ORPHAN_PROJECT_DOC)
 
   expect(curated.code).toBe(1)
   expect(baseline.code).toBe(1)

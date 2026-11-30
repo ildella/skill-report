@@ -37,7 +37,7 @@ const orphanFindings = (docs, reached, orphanKinds) =>
       const kind = kindOf(orphanKinds, doc.relative)
       return finding(
         SEVERITY.FATAL,
-        FINDING_CODE.ORPHAN_DOC,
+        FINDING_CODE.ORPHAN_PROJECT_DOC,
         doc.relative,
         orphanMessage(doc, kind),
         {category: kind.category},
@@ -50,7 +50,7 @@ const incomingSources = edges =>
     return new Map(index).set(edge.to, [...sources, edge.from])
   }, new Map())
 
-const unreachableTargets = (nodes, incoming, reached) =>
+const beyondFirstHopTargets = (nodes, incoming, reached) =>
   nodes.filter(node =>
     node.kind === NODE_KIND.FILE &&
     node.exists === true &&
@@ -64,9 +64,9 @@ const sourceLabels = (targets, incoming, nodeById) => [
       .filter(target => target !== undefined))),
 ].toSorted(compareStrings)
 
-const unreachableFileFindings = ({nodes, edges, reached}) => {
+const beyondFirstHopFindings = ({nodes, edges, reached}) => {
   const incoming = incomingSources(edges)
-  const targets = unreachableTargets(nodes, incoming, reached)
+  const targets = beyondFirstHopTargets(nodes, incoming, reached)
   if (targets.length === 0)
     return []
   const nodeById = new Map(nodes.map(node => [node.id, node]))
@@ -78,7 +78,7 @@ const unreachableFileFindings = ({nodes, edges, reached}) => {
     : ` — referenced by ${sources.join(', ')}`
   return [finding(
     SEVERITY.INFO,
-    FINDING_CODE.UNREACHABLE_FILE,
+    FINDING_CODE.BEYOND_FIRST_HOP,
     null,
     `${files.length} ${noun} beyond the first reach level ` +
     `(not traversed by design): ${files.join(', ')}${from}`,
@@ -206,7 +206,7 @@ export const buildFindings = ({
   const nodeById = new Map(nodes.map(node => [node.id, node]))
   return [
     ...orphanFindings(docs, reached, orphanKinds),
-    ...unreachableFileFindings({nodes, edges, reached}),
+    ...beyondFirstHopFindings({nodes, edges, reached}),
     ...missingSetSkillFindings(setNames, installed),
     ...missingTargetFindings(edges, nodeById),
     ...anchorFindings(edges, nodeById),

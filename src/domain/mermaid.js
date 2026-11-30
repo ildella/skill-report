@@ -81,7 +81,7 @@ const classLines = (keys, ids, className) => ids
   .map(id => `  class ${keys.get(id)} ${className}`)
 
 const orphanIds = (graph, category) => graph.findings
-  .filter(finding => finding.code === FINDING_CODE.ORPHAN_DOC &&
+  .filter(finding => finding.code === FINDING_CODE.ORPHAN_PROJECT_DOC &&
     finding.subject !== null &&
     (finding.category ?? ORPHAN_CATEGORY.ORPHAN) === category)
   .map(finding => fileNodeId(finding.subject))

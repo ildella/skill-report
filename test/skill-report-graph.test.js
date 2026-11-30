@@ -56,7 +56,7 @@ test('a doc→skill mention does not reach the skill node', () => {
   }))
   expect(graph.reached).toContain('skill:entry')
   expect(graph.reached).not.toContain('file:.agents/notes.md')
-  expect(findingsByCode(graph, FINDING_CODE.ORPHAN_DOC)
+  expect(findingsByCode(graph, FINDING_CODE.ORPHAN_PROJECT_DOC)
     .map(finding => finding.subject)).toEqual(['.agents/notes.md'])
 })
 
@@ -78,7 +78,7 @@ test('a narrow set keeps unrelated skills and their docs out of the graph', () =
   expect(graph.edges.filter(edge => edge.from === 'skill:unrelated')).toEqual([])
   expect(graph.reached).toContain('file:.agents/deep-doc.md')
   expect(graph.reached).not.toContain('file:.agents/unrelated-doc.md')
-  expect(findingsByCode(graph, FINDING_CODE.ORPHAN_DOC)
+  expect(findingsByCode(graph, FINDING_CODE.ORPHAN_PROJECT_DOC)
     .map(finding => finding.subject)).toEqual(['.agents/unrelated-doc.md'])
 })
 
@@ -108,7 +108,7 @@ test('reachability crosses an out-of-set skill and its docs', () => {
   expect(graph.reached).toContain('file:.agents/deep-doc.md')
   expect(graph.reached).not.toContain('file:.agents/entry-doc.md')
 
-  const orphans = findingsByCode(graph, FINDING_CODE.ORPHAN_DOC)
+  const orphans = findingsByCode(graph, FINDING_CODE.ORPHAN_PROJECT_DOC)
   expect(orphans.map(({severity, subject}) => ({severity, subject}))).toEqual([{
     severity: SEVERITY.FATAL,
     subject: '.agents/entry-doc.md',
@@ -140,7 +140,7 @@ test('doc→doc links are drawn but do not carry reachability', () => {
   expect(graph.reached).toContain('file:.agents/first.md')
   expect(graph.reached).not.toContain('file:.agents/second.md')
   expect(graph.reached).not.toContain('file:.agents/third.md')
-  expect(findingsByCode(graph, FINDING_CODE.ORPHAN_DOC)
+  expect(findingsByCode(graph, FINDING_CODE.ORPHAN_PROJECT_DOC)
     .map(finding => finding.subject)).toEqual([
     '.agents/second.md', '.agents/third.md',
   ])

@@ -148,7 +148,7 @@ test('files referenced only by an orphan doc are one info finding', () => {
   const graph = buildGraph({projectDir, homeDir, setNames: ['reader']})
 
   expect(graph.reached).toContain('file:.agents/reached.md')
-  expect(findingsByCode(graph, FINDING_CODE.UNREACHABLE_FILE)
+  expect(findingsByCode(graph, FINDING_CODE.BEYOND_FIRST_HOP)
     .map(({severity, message}) => ({severity, message}))).toEqual([{
     severity: SEVERITY.INFO,
     message: '2 files beyond the first reach level (not traversed by design): ' +
@@ -168,6 +168,6 @@ test('an empty set reports every project doc as orphaned', () => {
 
   const graph = buildGraph({projectDir, homeDir, setNames: []})
 
-  expect(findingsByCode(graph, FINDING_CODE.ORPHAN_DOC)
+  expect(findingsByCode(graph, FINDING_CODE.ORPHAN_PROJECT_DOC)
     .map(finding => finding.subject)).toEqual(['.agents/x.md'])
 })

@@ -34,7 +34,7 @@ export const countOf = (findings, severity) =>
 export const fatalCount = findings => countOf(findings, SEVERITY.FATAL)
 
 export const orphanCount = findings =>
-  findings.filter(finding => finding.code === FINDING_CODE.ORPHAN_DOC).length
+  findings.filter(finding => finding.code === FINDING_CODE.ORPHAN_PROJECT_DOC).length
 
 export const orphanBadge = count =>
   count === 0 ? green('OK') : red(`✗ ${count} orphan`)

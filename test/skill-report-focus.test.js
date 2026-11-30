@@ -134,7 +134,7 @@ test('--focus leaves findings and the exit code on the real set', async () => {
   expect(JSON.parse(focused.stdout).focus).toBe('entry')
   expect(JSON.parse(focused.stdout).findings)
     .toContainEqual(expect.objectContaining({
-      code: 'orphan-doc', subject: '.agents/unrelated-doc.md',
+      code: 'orphan-project-doc', subject: '.agents/unrelated-doc.md',
     }))
   expect(readFileSync(target, 'utf8'))
     .not.toContain('.agents/unrelated-doc.md')

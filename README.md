@@ -1,9 +1,10 @@
 # skill-report
 
-A gate for the agent instruction chain: global skills → project skills
-(`.agents/*.md`). It reports which installed skills are selected, which project
-skills they reach in **one hop**, and exits `1` when a project skill is an
-orphan or a selected skill is not installed.
+A gate for the agent instruction chain: global skills → project docs
+(`.agents/*.md` rule files). It reports which installed skills are selected,
+which project docs they reach in **one hop**, and exits `1` when a project doc
+is an orphan (`orphan-project-doc`) or a selected skill is not installed
+(`set-skill-missing`).
 
 ## Install
 
@@ -34,6 +35,7 @@ skill-report                  # report for the current project
 skill-report --findings       # findings and summary only
 skill-report --verbose        # inventory, paths and file detail
 skill-report --mermaid        # write skill-report.mmd
+skill-report --init-set       # write the project-local manifest
 skill-report --focus coder    # diagram of coder + its chain + reached docs
 ```
 
@@ -44,23 +46,33 @@ come from the full selected set.
 
 By default the set is **every installed skill**. No manifest is required.
 
-A manifest is looked up in this order, and the first one that exists wins:
-
-1. `<project>/.skill-report.json` — project-local, the per-project curation;
-2. `~/.agents/known-skills.json` — global fallback.
-
-Both use the same shape, `{ "skills": ["name", ...] }`, and the set is exactly
-those names; a name with no installed skill is fatal. `skill-report --init-set`
-writes the project-local manifest from the full inventory and exits. `--set
-<path>` points at another manifest and wins over the project-local one. `--all`
-forces every installed skill, and a positional list overrides the set for one
-run.
+The selection precedence, highest first: a positional list, `--all`, `--set
+<path>`, the project-local `.skill-report.json`, the global
+`~/.agents/known-skills.json`, then every installed skill. Both manifests use
+the same shape, `{ "skills": ["name", ...] }`, and the set is exactly those
+names; a name with no installed skill is fatal. `skill-report --init-set`
+writes the project-local manifest from the full inventory and exits; `--set
+<path>` points at another manifest and wins over the project-local one.
 
 A manifest is only a filter: installed skills outside it are not reported.
 
-A project doc is still fatal when it is unreached, but the diagram separates a
-true orphan (red, no installed skill reaches it) from a doc reached only outside
-the set (grey `unreached`).
+A project doc is still fatal when it is unreached (`orphan-project-doc`), but
+report and diagram separate a true `orphan` (red, no installed skill reaches
+it) from a doc reached only outside the set (`unreached-in-set`, grey
+`UNREACHED`). Both categories are fatal.
+
+## Findings
+
+| Code | Severity | Meaning |
+| --- | --- | --- |
+| `orphan-project-doc` | fatal | project doc unreached by any skill in the set |
+| `set-skill-missing` | fatal | selected skill name is not installed |
+| `missing-doc-target` | warning, info if conditional | reference points at a missing project file |
+| `broken-anchor` | warning, info if conditional | markdown fragment matches no heading in target |
+| `frontmatter-error` | warning | skill frontmatter does not parse |
+| `beyond-first-hop` | info | files past the first reach level, not traversed by design |
+
+Only fatal findings exit `1`; warnings and info do not.
 
 ## Anchor validation
 

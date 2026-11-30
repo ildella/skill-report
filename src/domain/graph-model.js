@@ -10,8 +10,8 @@ export const SEVERITY = Object.freeze({
 })
 
 export const FINDING_CODE = Object.freeze({
-  ORPHAN_DOC: 'orphan-doc',
-  UNREACHABLE_FILE: 'unreachable-file',
+  ORPHAN_PROJECT_DOC: 'orphan-project-doc',
+  BEYOND_FIRST_HOP: 'beyond-first-hop',
   SET_SKILL_MISSING: 'set-skill-missing',
   MISSING_DOC_TARGET: 'missing-doc-target',
   BROKEN_ANCHOR: 'broken-anchor',

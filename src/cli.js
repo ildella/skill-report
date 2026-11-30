@@ -19,6 +19,29 @@ import {
 
 const DEFAULT_MERMAID = 'skill-report.mmd'
 
+const HELP_AFTER = `
+Set selection (highest precedence first):
+  1. positional skill names
+  2. --all
+  3. --set <path>
+  4. project-local .skill-report.json
+  5. ~/.agents/known-skills.json
+  6. every installed skill when no manifest exists
+
+Exit codes:
+  0  no fatal findings (warnings and info do not fail)
+  1  at least one fatal finding
+
+Findings (code — severity — meaning):
+  orphan-project-doc  fatal         project doc unreached by any skill in the set
+                                    (category orphan or unreached-in-set)
+  set-skill-missing   fatal         a selected skill name is not installed
+  missing-doc-target  warning/info  reference points at a missing project file
+  broken-anchor       warning/info  markdown fragment matches no heading in target
+  frontmatter-error   warning       skill frontmatter does not parse
+  beyond-first-hop    info          files past the first reach level, by design
+`
+
 export const selectSet = (names, {all}, inventory, setPath) => {
   if (names.length > 0)
     return {setNames: [...new Set(names)], setStatus: 'override'}
@@ -143,35 +166,47 @@ const runReport = async (names, options) => {
 }
 
 export const configure = program => program
-  .argument('[skills...]', 'override the selected set with these skill names')
-  .option('--all', 'use every installed skill as the set')
+  .argument(
+    '[skills...]',
+    'override the selected set with these skill names (highest precedence)',
+  )
+  .option('--all', 'select every installed skill, ignoring manifests')
   .option(
     '--set <path>',
-    'manifest path override, wins over the project-local .skill-report.json',
+    'use this manifest instead of the project-local .skill-report.json',
   )
   .option(
     '--init-set',
-    'write the project-local .skill-report.json from the full inventory ' +
-    '(--set overrides the target), then exit',
+    'write the project-local .skill-report.json from the installed ' +
+    'inventory, then exit (--set changes the target)',
   )
   .option('--json', 'machine-readable JSON output')
   .option('--findings', 'print only the findings section and its summary')
   .option('--verbose', 'show the full inventory and per-file detail')
-  .option('--mermaid [path]', `write a mermaid flowchart (default ${DEFAULT_MERMAID})`)
+  .option(
+    '--mermaid [path]',
+    `write a mermaid flowchart (default ${DEFAULT_MERMAID})`,
+  )
   .option(
     '--focus <skill>',
-    'draw only this skill + its skill-chain closure + reached docs ' +
-    '(implies --mermaid)',
+    'draw only this skill, its skill-chain closure and reached docs ' +
+    '(implies --mermaid; findings and exit stay on the real set)',
   )
-  .option('--png', 'also render a PNG with mmdc (implies --mermaid)')
+  .option(
+    '--png',
+    'also render a PNG with mmdc (implies --mermaid; snap binaries are ' +
+    'staged through a non-hidden HOME directory)',
+  )
 
 export const buildProgram = () => configure(
   new Command()
     .name('skill-report')
     .description(
-      'Report the chain global skills → project skills → project files. ' +
-      'Exits 1 on fatal findings.',
+      'Report the chain skills → project docs → project files. Project docs ' +
+      'are the markdown rule files in the project agents directory. Exits 1 ' +
+      'on fatal findings.',
     )
+    .addHelpText('after', HELP_AFTER)
     .showHelpAfterError()
     .action(async (names, options) => {
       process.exitCode = await runReport(names, options)

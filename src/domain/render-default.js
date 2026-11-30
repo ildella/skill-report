@@ -22,7 +22,7 @@ const headerLine = (graph, options) =>
   `${setSourceLabel(options)}`
 
 const orphanCategories = graph => new Map(graph.findings
-  .filter(finding => finding.code === FINDING_CODE.ORPHAN_DOC)
+  .filter(finding => finding.code === FINDING_CODE.ORPHAN_PROJECT_DOC)
   .map(finding => [
     finding.subject,
     finding.category ?? ORPHAN_CATEGORY.ORPHAN,

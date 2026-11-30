@@ -70,7 +70,7 @@ test('a fatal orphan doc makes the command exit 1', async () => {
   const {code, stdout} = await run([], context)
 
   expect(code).toBe(1)
-  expect(stdout).toContain('orphan-doc')
+  expect(stdout).toContain('orphan-project-doc')
   expect(stdout).toContain('.agents/orphan.md')
 })
 
