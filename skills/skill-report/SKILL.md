@@ -17,8 +17,8 @@ every project skill?
 
 ## What we look for
 
-- Fatal `orphan-doc`: a project skill (`.agents/*.md`) that no skill reaches.
-  `.agents/README.md` is exempt.
+- Fatal orphan: a project skill (a markdown rule file in the project's agents
+  directory) that no skill reaches. The directory README is exempt.
 - Fatal `set-skill-missing`: a name selected by the manifest is not installed.
 - Warning `missing-doc-target`: a reference points at a project file that does
   not exist. It drops to info when the sentence marks the reference as
@@ -39,7 +39,8 @@ every project skill?
 - Heuristic references are marked in the output and may false-positive; prose
   guarded as legacy or deprecated is skipped.
 - Broken-English conditionals may warn instead of downgrading to info.
-- Creation sentences ("stored at `.agents/x.md`") count as references.
+- Creation sentences (a skill saying a document "is stored at" some example
+  path) count as references.
 
 ## How to act on findings
 
