@@ -1,0 +1,40 @@
+{
+  "name": "skill-report",
+  "version": "0.1.0",
+  "description": "Gate for the agent instruction chain: global skills to project skills.",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "agents",
+    "skills",
+    "opencode",
+    "cli"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "skill-report": "./src/cli.js"
+  },
+  "files": [
+    "src",
+    "docs",
+    "skills"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "test.watch": "vitest",
+    "start": "node src/cli.js",
+    "help": "node src/cli.js --help"
+  },
+  "dependencies": {
+    "@11ty/gray-matter": "3.0.0",
+    "colorette": "2.0.20",
+    "commander": "15.1.0"
+  },
+  "devDependencies": {
+    "vite": "8.3.8",
+    "vitest": "4.1.9"
+  },
+  "packageManager": "yarn@6.0.0-rc.23"
+}

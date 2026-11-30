@@ -1,0 +1,43 @@
+export const NODE_KIND = Object.freeze({
+  SKILL: 'skill',
+  FILE: 'file',
+})
+
+export const SEVERITY = Object.freeze({
+  FATAL: 'fatal',
+  WARNING: 'warning',
+  INFO: 'info',
+})
+
+export const FINDING_CODE = Object.freeze({
+  ORPHAN_DOC: 'orphan-doc',
+  UNREACHABLE_FILE: 'unreachable-file',
+  SET_SKILL_MISSING: 'set-skill-missing',
+  MISSING_DOC_TARGET: 'missing-doc-target',
+  FRONTMATTER_ERROR: 'frontmatter-error',
+})
+
+export const README_FILE = 'README.md'
+
+export const SEVERITY_ORDER = Object.freeze({
+  fatal: 0,
+  warning: 1,
+  info: 2,
+})
+
+export const compareStrings = (left, right) => {
+  if (left === right)
+    return 0
+  return left < right ? -1 : 1
+}
+
+export const skillNodeId = name => `skill:${name}`
+export const fileNodeId = target => `file:${target}`
+export const fileTargetOf = id => id.slice('file:'.length)
+
+export const finding = (severity, code, subject, message) => ({
+  severity,
+  code,
+  subject,
+  message,
+})
