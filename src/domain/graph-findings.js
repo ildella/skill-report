@@ -5,6 +5,7 @@ import {REF_KIND} from './refs.js'
 import {
   FINDING_CODE,
   NODE_KIND,
+  ORPHAN_CATEGORY,
   README_FILE,
   SEVERITY,
   SEVERITY_ORDER,
@@ -13,16 +14,35 @@ import {
   finding,
 } from './graph-model.js'
 
-const orphanFindings = (docs, reached) =>
+const kindOf = (orphanKinds, relative) => orphanKinds?.get(relative) ?? {
+  category: ORPHAN_CATEGORY.ORPHAN,
+  skills: [],
+}
+
+const outOfSetDetail = skills => skills.length === 0
+  ? 'reached by installed skills outside the set'
+  : `reached outside the set by: ${skills.join(', ')}`
+
+const orphanMessage = (doc, kind) =>
+  kind.category === ORPHAN_CATEGORY.UNREACHED_IN_SET
+    ? `${doc.relative} is not referenced by any skill in the set ` +
+      `(${outOfSetDetail(kind.skills)})`
+    : `${doc.relative} is not referenced by any installed skill`
+
+const orphanFindings = (docs, reached, orphanKinds) =>
   docs
     .filter(doc => doc.name !== README_FILE)
     .filter(doc => !reached.has(fileNodeId(doc.relative)))
-    .map(doc => finding(
-      SEVERITY.FATAL,
-      FINDING_CODE.ORPHAN_DOC,
-      doc.relative,
-      `${doc.relative} is not referenced by any skill in the set`,
-    ))
+    .map(doc => {
+      const kind = kindOf(orphanKinds, doc.relative)
+      return finding(
+        SEVERITY.FATAL,
+        FINDING_CODE.ORPHAN_DOC,
+        doc.relative,
+        orphanMessage(doc, kind),
+        {category: kind.category},
+      )
+    })
 
 const incomingSources = edges =>
   edges.reduce((index, edge) => {
@@ -181,11 +201,11 @@ const compareFindings = (left, right) =>
   )
 
 export const buildFindings = ({
-  installed, parsedSkills, setNames, docs, nodes, edges, reached,
+  installed, parsedSkills, setNames, docs, nodes, edges, reached, orphanKinds,
 }) => {
   const nodeById = new Map(nodes.map(node => [node.id, node]))
   return [
-    ...orphanFindings(docs, reached),
+    ...orphanFindings(docs, reached, orphanKinds),
     ...unreachableFileFindings({nodes, edges, reached}),
     ...missingSetSkillFindings(setNames, installed),
     ...missingTargetFindings(edges, nodeById),

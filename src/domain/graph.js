@@ -7,6 +7,8 @@ import {
 }
   from './refs.js'
 import {
+  ORPHAN_CATEGORY,
+  README_FILE,
   compareStrings,
   fileNodeId,
   skillNameOf,
@@ -122,14 +124,10 @@ export const focusGraph = graph => {
   return {...graph, nodes, edges}
 }
 
-export function buildGraph ({
-  projectDir, homeDir, setNames = [], inventory,
-}) {
-  const root = path.resolve(projectDir)
-  const installed = inventory ?? scanSkills({projectDir: root, homeDir})
-  const docs = loadProjectDocs(root)
-  const context = {projectDir: root, skillNames: installed.map(skill => skill.name)}
-  const byName = byNameOf(installed)
+const assembleGraph = ({projectDir, setNames, inventory}) => {
+  const docs = loadProjectDocs(projectDir)
+  const context = {projectDir, skillNames: inventory.map(skill => skill.name)}
+  const byName = byNameOf(inventory)
   const collected = collectSkillEdges({
     startNames: setNames,
     byName,
@@ -139,22 +137,81 @@ export function buildGraph ({
   const merged = mergeEdges(collected.edges)
   const skills = collected.names.map(name => byName.get(name))
   const nodes = buildNodes({
-    projectDir: root, skills, setNames, docs, edges: merged,
+    projectDir, skills, setNames, docs, edges: merged,
   })
   const nodeIds = new Set(nodes.map(node => node.id))
   const edges = merged.filter(edge =>
     nodeIds.has(edge.from) && nodeIds.has(edge.to))
   const {reached, reachedBy} = computeReach({nodes, edges, setNames})
+  return {docs, skills, nodes, edges, reached, reachedBy}
+}
+
+const orphanDocs = (docs, reached) => docs
+  .filter(doc => doc.name !== README_FILE)
+  .filter(doc => !reached.has(fileNodeId(doc.relative)))
+
+const attributedSkills = (reachedBy, id, setNames) =>
+  [...new Set([
+    ...(reachedBy[id]?.explicit ?? []),
+    ...(reachedBy[id]?.heuristic ?? []),
+  ])]
+    .filter(name => !setNames.includes(name))
+    .toSorted(compareStrings)
+
+const classifyOrphans = ({
+  projectDir, setNames, inventory, docs, reached,
+}) => {
+  const orphans = orphanDocs(docs, reached)
+  if (orphans.length === 0)
+    return new Map()
+  const full = assembleGraph({
+    projectDir,
+    setNames: inventory.map(skill => skill.name),
+    inventory,
+  })
+  return new Map(orphans.map(doc => {
+    const id = fileNodeId(doc.relative)
+    if (!full.reached.has(id))
+      return [doc.relative, {category: ORPHAN_CATEGORY.ORPHAN, skills: []}]
+    return [doc.relative, {
+      category: ORPHAN_CATEGORY.UNREACHED_IN_SET,
+      skills: attributedSkills(full.reachedBy, id, setNames),
+    }]
+  }))
+}
+
+export function buildGraph ({
+  projectDir, homeDir, setNames = [], inventory,
+}) {
+  const root = path.resolve(projectDir)
+  const installed = inventory ?? scanSkills({projectDir: root, homeDir})
+  const assembled = assembleGraph({
+    projectDir: root, setNames, inventory: installed,
+  })
+  const orphanKinds = classifyOrphans({
+    projectDir: root,
+    setNames,
+    inventory: installed,
+    docs: assembled.docs,
+    reached: assembled.reached,
+  })
   return {
     projectDir: root,
     setNames,
     inventoryCount: installed.length,
-    nodes,
-    edges,
-    reached: [...reached].toSorted(compareStrings),
-    reachedBy,
+    nodes: assembled.nodes,
+    edges: assembled.edges,
+    reached: [...assembled.reached].toSorted(compareStrings),
+    reachedBy: assembled.reachedBy,
     findings: buildFindings({
-      installed, parsedSkills: skills, setNames, docs, nodes, edges, reached,
+      installed,
+      parsedSkills: assembled.skills,
+      setNames,
+      docs: assembled.docs,
+      nodes: assembled.nodes,
+      edges: assembled.edges,
+      reached: assembled.reached,
+      orphanKinds,
     }),
   }
 }

@@ -18,6 +18,11 @@ export const FINDING_CODE = Object.freeze({
   FRONTMATTER_ERROR: 'frontmatter-error',
 })
 
+export const ORPHAN_CATEGORY = Object.freeze({
+  ORPHAN: 'orphan',
+  UNREACHED_IN_SET: 'unreached-in-set',
+})
+
 export const README_FILE = 'README.md'
 
 export const SEVERITY_ORDER = Object.freeze({
@@ -37,9 +42,10 @@ export const skillNameOf = id => id.slice('skill:'.length)
 export const fileNodeId = target => `file:${target}`
 export const fileTargetOf = id => id.slice('file:'.length)
 
-export const finding = (severity, code, subject, message) => ({
+export const finding = (severity, code, subject, message, extra = {}) => ({
   severity,
   code,
   subject,
   message,
+  ...extra,
 })

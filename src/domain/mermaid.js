@@ -1,5 +1,5 @@
 import {
-  FINDING_CODE, NODE_KIND, fileNodeId,
+  FINDING_CODE, NODE_KIND, ORPHAN_CATEGORY, fileNodeId,
 } from './graph-model.js'
 import {REF_CONFIDENCE} from './refs-model.js'
 import {SKILL_SCOPE} from './roots.js'
@@ -16,6 +16,7 @@ const GROUPS = [
 
 const STYLE = [
   '  classDef orphan fill:#fee2e2,stroke:#b91c1c,stroke-width:2px',
+  '  classDef unreached fill:#f3f4f6,stroke:#6b7280,stroke-dasharray: 3 3',
   '  classDef missing stroke-dasharray: 5 5,stroke:#b91c1c',
 ]
 
@@ -79,9 +80,10 @@ const classLines = (keys, ids, className) => ids
   .filter(id => keys.has(id))
   .map(id => `  class ${keys.get(id)} ${className}`)
 
-const orphanIds = graph => graph.findings
+const orphanIds = (graph, category) => graph.findings
   .filter(finding => finding.code === FINDING_CODE.ORPHAN_DOC &&
-    finding.subject !== null)
+    finding.subject !== null &&
+    (finding.category ?? ORPHAN_CATEGORY.ORPHAN) === category)
   .map(finding => fileNodeId(finding.subject))
 
 const missingIds = graph => graph.nodes
@@ -100,7 +102,10 @@ export const renderMermaid = graph => {
     ...groups,
     ...edges,
     ...STYLE,
-    ...classLines(keys, orphanIds(graph), 'orphan'),
+    ...classLines(keys, orphanIds(graph, ORPHAN_CATEGORY.ORPHAN), 'orphan'),
+    ...classLines(
+      keys, orphanIds(graph, ORPHAN_CATEGORY.UNREACHED_IN_SET), 'unreached',
+    ),
     ...classLines(keys, missingIds(graph), 'missing'),
   ].join('\n')}\n`
 }

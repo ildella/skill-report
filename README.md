@@ -58,6 +58,10 @@ run.
 
 A manifest is only a filter: installed skills outside it are not reported.
 
+A project doc is still fatal when it is unreached, but the diagram separates a
+true orphan (red, no installed skill reaches it) from a doc reached only outside
+the set (grey `unreached`).
+
 ## Anchor validation
 
 A link like `docs/guide.md#setup` is checked against the headings in the target:

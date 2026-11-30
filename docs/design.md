@@ -40,7 +40,8 @@ Both use the same shape, and the set is exactly its names, deduplicated:
 
 A manifest name with no installed skill is fatal (`set-skill-missing`).
 Installed skills outside the manifest are simply not selected: there is no
-"out of set" finding and no count drift to chase.
+finding for the skill itself and no count drift to chase. A project doc only
+they reach is still fatal, as `orphan-doc` with category `unreached-in-set`.
 
 `--init-set` writes the project-local manifest from the full installed
 inventory, sorted by name, creating the directory if needed. `--set <path>`
@@ -58,8 +59,9 @@ Default output is compact and errors-first:
 - `findings`, grouped `fatal` → `warning` → `info`, each with code and message;
   a single green line when there are none;
 - `project skills`, one line per `.agents/*.md` with green `✓` (reached, with
-  compact attribution) or red `✗ ORPHAN`; `README.md` is neutral (`exempt`) and
-  never counted;
+  compact attribution), red `✗ ORPHAN` (no installed skill) or yellow
+  `✗ UNREACHED` (reached only outside the set); `README.md` is neutral
+  (`exempt`) and never counted;
 - a summary line with the fatal/warning/info counts and the exit verdict.
 
 `--verbose` adds the full inventory (scope, path, size, mtime, description),
@@ -86,6 +88,11 @@ needs all of them.
 ## Findings and exit codes
 
 - `orphan-doc` — fatal: a project skill that no skill in the set reaches.
+  There are two categories, both fatal because the gate is on the selected set:
+  a **true orphan** that no installed skill reaches, and an **out-of-set**
+  doc reached by an installed skill that the set leaves out. The finding keeps
+  its code and severity; `category` is `orphan` or `unreached-in-set` and the
+  message names the out-of-set skills when attribution is available.
   `.agents/README.md` is exempt from the orphan check but is **not** an entry
   point: mentions inside it (or inside any project skill) do not make another
   one reached — only skills confer reach.
@@ -157,9 +164,10 @@ Exit codes:
 The mermaid output is a `flowchart LR` of the selected chain only: set skills,
 skills reached through skill-to-skill edges, every project `.agents/*.md` and
 their referenced targets. Skill nodes are rounded, file nodes are rectangles.
-Missing targets are dashed, orphan project skills are red, heuristic edges are
-dashed (`-.->`) and explicit edges are solid (`-->`). Nodes are grouped by
-scope and by kind, and the output is deterministic.
+Missing targets are dashed, orphans are red (`orphan`, no installed skill) or
+grey dashed (`unreached`, reached only by skills outside the selected set),
+heuristic edges are dashed (`-.->`) and explicit edges are solid (`-->`).
+Nodes are grouped by scope and by kind, and the output is deterministic.
 
 `--focus <skill>` writes the same diagram restricted to one skill's visual
 subtree: the focus skill, every skill reachable from it through skill-to-skill
