@@ -15,6 +15,18 @@ npx github:ildella/skill-report
 
 Node 22 or newer, ESM.
 
+## Agent skill
+
+From a checkout, link the bundled skill
+([skills/skill-report/SKILL.md](skills/skill-report/SKILL.md)) into the skills
+directory:
+
+```bash
+ln -s "$(pwd)/skills/skill-report" ~/.agents/skills/skill-report
+```
+
+Once installed, the gate parses it as part of the inventory.
+
 ## Usage
 
 ```bash
@@ -23,9 +35,6 @@ skill-report --findings       # findings and summary only
 skill-report --verbose        # inventory, paths and file detail
 skill-report --mermaid        # write skill-report.mmd
 ```
-
-An agent skill for this tool lives in
-[skills/skill-report/SKILL.md](skills/skill-report/SKILL.md).
 
 ## Set semantics
 
