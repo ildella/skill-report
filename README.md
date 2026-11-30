@@ -34,7 +34,11 @@ skill-report                  # report for the current project
 skill-report --findings       # findings and summary only
 skill-report --verbose        # inventory, paths and file detail
 skill-report --mermaid        # write skill-report.mmd
+skill-report --focus coder    # diagram of coder + its chain + reached docs
 ```
+
+`--focus <skill>` is a diagram lens only: findings and the exit code still
+come from the full selected set.
 
 ## Set semantics
 

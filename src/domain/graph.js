@@ -113,6 +113,15 @@ const collectSkillEdges = ({
   return expand(startNames, baseEdges)
 }
 
+export const focusGraph = graph => {
+  const reached = new Set(graph.reached)
+  const nodes = graph.nodes.filter(node => reached.has(node.id))
+  const nodeIds = new Set(nodes.map(node => node.id))
+  const edges = graph.edges.filter(edge =>
+    nodeIds.has(edge.from) && nodeIds.has(edge.to))
+  return {...graph, nodes, edges}
+}
+
 export function buildGraph ({
   projectDir, homeDir, setNames = [], inventory,
 }) {

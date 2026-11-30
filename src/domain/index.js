@@ -7,7 +7,7 @@ export {
   REF_BASE, REF_CONFIDENCE, REF_KIND, extractDocRefs, extractSkillRefs,
 } from './refs.js'
 export {
-  FINDING_CODE, NODE_KIND, SEVERITY, buildGraph,
+  FINDING_CODE, NODE_KIND, SEVERITY, buildGraph, focusGraph,
 } from './graph.js'
 export {renderFindings, renderJson, renderText} from './render.js'
 export {renderMermaid} from './mermaid.js'

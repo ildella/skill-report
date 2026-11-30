@@ -8,8 +8,9 @@ import {fileURLToPath} from 'node:url'
 import {Command} from 'commander'
 
 import {
-  SEVERITY, buildGraph, initSet, projectSetPath, readSet, renderFindings,
-  renderJson, renderMermaid, renderText, resolveSetPath, scanSkills,
+  SEVERITY, buildGraph, findSkill, focusGraph, initSet, projectSetPath,
+  readSet, renderFindings, renderJson, renderMermaid, renderText,
+  resolveSetPath, scanSkills,
 } from './domain/index.js'
 import {writeTextFile} from './libs/write-text.js'
 import {
@@ -37,7 +38,9 @@ const mermaidTarget = value => path.resolve(
 const pngOf = target => `${target.replace(/\.mmd$/u, '')}.png`
 
 const writeMermaidFile = (graph, options) => {
-  if (options.mermaid === undefined && options.png !== true)
+  if (options.focus === undefined &&
+      options.mermaid === undefined &&
+      options.png !== true)
     return
   const target = mermaidTarget(options.mermaid)
   writeTextFile(target, renderMermaid(graph))
@@ -87,14 +90,23 @@ const reportOf = ({projectDir, homeDir, names, options, setPath}) => {
   const inventory = scanSkills({projectDir, homeDir})
   const {setNames, setStatus} = selectSet(names, options, inventory, setPath)
   return {
+    inventory,
     setStatus,
     report: buildGraph({projectDir, homeDir, setNames, inventory}),
   }
 }
 
+const focusDiagram = ({projectDir, homeDir, focus, inventory}) => {
+  if (findSkill(inventory, focus) === null)
+    throw new Error(`focus skill "${focus}" is not installed`)
+  return focusGraph(buildGraph({
+    projectDir, homeDir, setNames: [focus], inventory,
+  }))
+}
+
 const outputOf = (report, {options, setPath, setStatus}) => {
   if (options.json === true)
-    return renderJson({...report, setPath, setStatus})
+    return renderJson({...report, setPath, setStatus, focus: options.focus})
   return options.findings === true
     ? renderFindings(report)
     : renderText(report, {
@@ -111,8 +123,11 @@ const runReport = async (names, options) => {
   const context = contextOf(options)
   if (options.initSet === true)
     return writeSet(context)
-  const {report, setStatus} = reportOf({...context, names, options})
-  const mermaidPath = writeMermaidFile(report, options)
+  const {report, setStatus, inventory} = reportOf({...context, names, options})
+  const diagram = options.focus === undefined
+    ? report
+    : focusDiagram({...context, focus: options.focus, inventory})
+  const mermaidPath = writeMermaidFile(diagram, options)
   const mermaidNotes = mermaidPath === undefined
     ? []
     : [`mermaid: ${mermaidPath}`]
@@ -143,6 +158,11 @@ export const configure = program => program
   .option('--findings', 'print only the findings section and its summary')
   .option('--verbose', 'show the full inventory and per-file detail')
   .option('--mermaid [path]', `write a mermaid flowchart (default ${DEFAULT_MERMAID})`)
+  .option(
+    '--focus <skill>',
+    'draw only this skill + its skill-chain closure + reached docs ' +
+    '(implies --mermaid)',
+  )
   .option('--png', 'also render a PNG with mmdc (implies --mermaid)')
 
 export const buildProgram = () => configure(

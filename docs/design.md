@@ -143,6 +143,11 @@ Exit codes:
   `other files` section.
 - `--mermaid [path]` — write a mermaid flowchart, default `skill-report.mmd`
   in the current directory. The text report is still printed unless `--json`.
+- `--focus <skill>` — implies `--mermaid` and draws only the named skill, its
+  skill-to-skill closure and the docs that closure reaches. The skill must be
+  installed; it may be outside the selected set. Findings, the text report and
+  the exit code stay on the full set. With `--json`, the graph and findings are
+  the real set and a `focus` field names the lens.
 - `--png` — implies `--mermaid` and renders a sibling `.png` with `mmdc`
   (`npx @mermaid-js/mermaid-cli`). If `mmdc` is not on `PATH` the command
   prints a hint and continues.
@@ -155,3 +160,10 @@ their referenced targets. Skill nodes are rounded, file nodes are rectangles.
 Missing targets are dashed, orphan project skills are red, heuristic edges are
 dashed (`-.->`) and explicit edges are solid (`-->`). Nodes are grouped by
 scope and by kind, and the output is deterministic.
+
+`--focus <skill>` writes the same diagram restricted to one skill's visual
+subtree: the focus skill, every skill reachable from it through skill-to-skill
+edges, and the docs those skills reference directly. Skills and docs outside
+that subtree are omitted, which keeps the picture readable at large inventories.
+The report itself, its findings and the exit code are still computed from the
+selected set, so `--focus` never changes the gate.
